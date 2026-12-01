@@ -85,9 +85,20 @@ func TestStoppedVoiceFadesOut(t *testing.T) {
 	v := newVoice("a", &memory{pcm: sine(48000, 100)}, 1, 1)
 	s.play(v, 0)
 	pull(t, s, 1000)
-	s.stop(v)
+	s.stop(v, 0)
 	out := pull(t, s, 2*rampFrames)
 	assert.InDelta(t, rampFrames, sounding(out), 1, "silent within the ramp")
+	assert.Empty(t, s.voices)
+}
+
+func TestAStopCanFadeLonger(t *testing.T) {
+	s := newStream(1, 0)
+	v := newVoice("a", &memory{pcm: sine(48000, 100)}, 1, 1)
+	s.play(v, 0)
+	pull(t, s, 1000)
+	s.stop(v, 10*rampFrames)
+	out := pull(t, s, 20*rampFrames)
+	assert.InDelta(t, 10*rampFrames, sounding(out), 100, "silent within the fade")
 	assert.Empty(t, s.voices)
 }
 

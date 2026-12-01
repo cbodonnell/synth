@@ -108,7 +108,7 @@ func TestStoppedMusicLetsItsDecoderGo(t *testing.T) {
 	v := newVoice("song", a, 1, 1)
 	s.play(v, 0)
 	pull(t, s, 5000)
-	s.stop(v)
+	s.stop(v, 0)
 	pull(t, s, 2*rampFrames)
 	require.Empty(t, s.voices)
 

@@ -73,6 +73,12 @@ func Latency(d time.Duration) Option {
 	return func(p *Player) { p.latency = d }
 }
 
+// Crossfade fades the music out over d when it stops or changes, and fades the next
+// song in over d as the last fades out.
+func Crossfade(d time.Duration) Option {
+	return func(p *Player) { p.fade = int(d.Seconds() * synth.SampleRate) }
+}
+
 // Baked plays songs from a bake.Bake directory where its bake is fresh, and renders the
 // rest. Effects are decoded once into memory; music streams from its compressed file.
 func Baked(fsys fs.FS) Option {
@@ -94,6 +100,7 @@ type Player struct {
 	ceiling        float64
 	buffer         time.Duration
 	latency        time.Duration
+	fade           int // frames
 
 	mu      sync.Mutex
 	cache   map[string]*rendered
@@ -268,11 +275,15 @@ func (p *Player) PlayMusic(s synth.Song, gain float64) {
 			return
 		}
 		p.current = newVoice(s.ID, src, 1, 1)
+		if p.fade > 0 {
+			p.current.gain = newLevel(0)
+			p.current.gain.ramp(1, p.fade)
+		}
 		p.music.play(p.current, 0)
 	}()
 }
 
-// The render stays cached; the music fades out over a few milliseconds.
+// The render stays cached; the music fades out over a few milliseconds, or the Crossfade.
 func (p *Player) StopMusic() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -280,7 +291,7 @@ func (p *Player) StopMusic() {
 	if p.current == nil {
 		return
 	}
-	p.music.stop(p.current)
+	p.music.stop(p.current, p.fade)
 	p.current = nil
 }
 

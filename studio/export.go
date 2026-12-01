@@ -28,8 +28,8 @@ func Arrange(s synth.Song) synth.Arrangement {
 	m := synth.Meter{Beat: s.Meter.Beat, Bars: s.Meter.Bars}
 
 	length := s.Length / m.Beat
-	if !s.Loop {
-		length = math.Max(length, songEnd(s)/m.Beat)
+	if length == 0 {
+		length = songEnd(s) / m.Beat
 	}
 	bars := 0
 	for m.BarStart(bars) < length-1e-6 {

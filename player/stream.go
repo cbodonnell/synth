@@ -249,9 +249,11 @@ func (v *voice) mix(out []float32) {
 	}
 }
 
-func (v *voice) stop() {
+func (v *voice) stop() { v.fade(rampFrames) }
+
+func (v *voice) fade(frames int) {
 	v.stopping = true
-	v.gain.set(0)
+	v.gain.ramp(0, max(frames, rampFrames))
 	if v.start < 0 {
 		v.done = true
 	}
@@ -395,10 +397,10 @@ func (s *stream) live() []*voice {
 	return live
 }
 
-func (s *stream) stop(v *voice) {
+func (s *stream) stop(v *voice, frames int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	v.stop()
+	v.fade(frames)
 }
 
 func (s *stream) setGain(g float64) {
